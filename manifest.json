@@ -1,6 +1,7 @@
 {
   "name": "gpt-audio",
   "description": "Text-to-speech and speech-to-text using OpenAI's audio APIs.",
+  "summary": "Text-to-speech and speech-to-text using OpenAI",
   "config": {
     "api_key": {
       "description": "OpenAI API key.",
