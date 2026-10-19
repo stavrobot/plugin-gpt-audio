@@ -4,6 +4,7 @@
 # ///
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -14,7 +15,7 @@ KNOWN_PARAMS = {"text", "instructions"}
 
 
 def main() -> None:
-    """Call the OpenAI TTS API and write the resulting MP3 to /tmp/gpt-audio/."""
+    """Call the OpenAI TTS API and write the resulting MP3 to the plugin temp directory."""
     params = json.load(sys.stdin)
     unknown = set(params) - KNOWN_PARAMS
     if unknown:
@@ -58,7 +59,9 @@ def main() -> None:
         )
         sys.exit(1)
 
-    output_dir = Path("/tmp/gpt-audio")
+    # The plugin-runner passes a per-run directory in STAVROBOT_TEMP_DIR. The fallback
+    # keeps the plugin working on plugin-runners that predate it.
+    output_dir = Path(os.environ.get("STAVROBOT_TEMP_DIR", "/tmp/gpt-audio"))
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "output.mp3").write_bytes(response.content)
 

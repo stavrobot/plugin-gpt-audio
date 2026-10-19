@@ -5,6 +5,7 @@
 
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 import av
@@ -15,8 +16,6 @@ KNOWN_PARAMS = {"audio"}
 
 SUPPORTED_EXTENSIONS = {".mp3", ".mp4", ".mpeg", ".mpga", ".m4a", ".wav", ".webm"}
 
-CONVERTED_PATH = Path("/tmp/gpt-audio/converted.wav")
-
 
 def convert_to_wav(input_path: Path, output_path: Path) -> None:
     """Convert an audio file to WAV using PyAV.
@@ -26,7 +25,6 @@ def convert_to_wav(input_path: Path, output_path: Path) -> None:
     PCM WAV, preserving the original sample rate and channel layout without
     any resampling.
     """
-    output_path.parent.mkdir(parents=True, exist_ok=True)
     input_container = av.open(str(input_path))
     output_container = av.open(str(output_path), mode="w", format="wav")
     input_stream = input_container.streams.audio[0]
@@ -53,22 +51,27 @@ def main() -> None:
         print("Missing required parameter: audio", file=sys.stderr)
         sys.exit(1)
 
-    audio_path = Path(params["audio"])
-    if audio_path.suffix.lower() not in SUPPORTED_EXTENSIONS:
-        convert_to_wav(audio_path, CONVERTED_PATH)
-        audio_path = CONVERTED_PATH
-
     config = json.loads(Path("../config.json").read_text())
     api_key = config["api_key"]
     stt_model = config.get("stt_model", "gpt-4o-transcribe")
 
-    with open(audio_path, "rb") as audio_file:
-        response = requests.post(
-            "https://api.openai.com/v1/audio/transcriptions",
-            headers={"Authorization": f"Bearer {api_key}"},
-            files={"file": audio_file},
-            data={"model": stt_model},
-        )
+    # The converted file is scratch data, so it goes in a private temporary
+    # directory. Anything in the plugin's output directory is sent back to the
+    # agent as a result file.
+    with tempfile.TemporaryDirectory() as scratch_directory:
+        audio_path = Path(params["audio"])
+        if audio_path.suffix.lower() not in SUPPORTED_EXTENSIONS:
+            converted_path = Path(scratch_directory) / "converted.wav"
+            convert_to_wav(audio_path, converted_path)
+            audio_path = converted_path
+
+        with open(audio_path, "rb") as audio_file:
+            response = requests.post(
+                "https://api.openai.com/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                files={"file": audio_file},
+                data={"model": stt_model},
+            )
 
     if not response.ok:
         print(
