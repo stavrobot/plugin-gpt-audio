@@ -10,12 +10,14 @@
     "voice": {
       "description": "TTS voice to use (e.g. alloy, ash, ballad, coral, echo, fable, nova, onyx, sage, shimmer).",
       "required": true,
-      "default": "cedar"
+      "default": "cedar",
+      "secret": false
     },
     "stt_model": {
       "description": "Model for speech-to-text (e.g. gpt-4o-transcribe, gpt-4o-mini-transcribe, whisper-1).",
       "required": false,
-      "default": "gpt-4o-transcribe"
+      "default": "gpt-4o-transcribe",
+      "secret": false
     }
   }
 }
