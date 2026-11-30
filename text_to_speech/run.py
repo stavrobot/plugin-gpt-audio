@@ -59,9 +59,13 @@ def main() -> None:
         )
         sys.exit(1)
 
-    # The plugin-runner passes a per-run directory in STAVROBOT_TEMP_DIR. The fallback
-    # keeps the plugin working on plugin-runners that predate it.
-    output_dir = Path(os.environ.get("STAVROBOT_TEMP_DIR", "/tmp/gpt-audio"))
+    # STAVROBOT_TEMP_DIR is the deprecated alias that older plugin-runners set. The
+    # fallback keeps the plugin working on plugin-runners that set neither.
+    output_dir = Path(
+        os.environ.get("STAVROBOT_OUTPUT_DIR")
+        or os.environ.get("STAVROBOT_TEMP_DIR")
+        or "/tmp/gpt-audio"
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "output.mp3").write_bytes(response.content)
 
